@@ -1,0 +1,234 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   NIVARA design tokens
+   Single source of truth for brand + risk colours. Never hard-code a hex value
+   in a component — add it here and use the generated utility instead.
+   --------------------------------------------------------------------------- */
+@theme {
+  /* System font stack — no webfont download, so the build and the demo never
+     depend on an external font service being reachable. */
+  --font-sans:
+    "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui,
+    -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    ui-monospace, "Cascadia Mono", "Segoe UI Mono", "SF Mono", Menlo, Consolas,
+    monospace;
+
+  /* Brand — water / civic infrastructure */
+  --color-brand-50: #ecfeff;
+  --color-brand-100: #cffafe;
+  --color-brand-200: #a5f3fc;
+  --color-brand-300: #67e8f9;
+  --color-brand-400: #22d3ee;
+  --color-brand-500: #06b6d4;
+  --color-brand-600: #0891b2;
+  --color-brand-700: #0e7490;
+  --color-brand-800: #155e75;
+  --color-brand-900: #164e63;
+  --color-brand-950: #083344;
+
+  /* Risk states — used by RiskBadge, the priority queue and the map */
+  --color-risk-low: #047857;
+  --color-risk-low-soft: #d1fae5;
+  --color-risk-medium: #b45309;
+  --color-risk-medium-soft: #fef3c7;
+  --color-risk-high: #c2410c;
+  --color-risk-high-soft: #ffedd5;
+  --color-risk-critical: #be123c;
+  --color-risk-critical-soft: #ffe4e6;
+
+  /* Single shared motion curve for every entrance/hover animation added in the
+     frontend-transformation pass, so movement reads as one system rather than
+     a different easing per component. Registering it here makes `ease-nivara`
+     an ordinary Tailwind utility. */
+  --ease-nivara: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-slate-900);
+}
+
+/* Visible, consistent focus ring for keyboard users */
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+/* Respect the OS-level reduced-motion preference. This is a blanket rule —
+   *every* animation and transition in the app, present or future (the splash
+   mark's pulse, card hover transitions, the "processing" pulse) collapses to
+   near-instant for anyone who has asked their OS for less motion, so no
+   individual component ever has to remember to check for it itself. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Initial-load splash (components/app-splash.tsx)
+   A slow, subtle breathing pulse on the wordmark tile — never a spinner, never
+   fast enough to read as "working". Silenced entirely by the reduced-motion
+   rule above.
+   --------------------------------------------------------------------------- */
+@keyframes nivara-splash-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.85;
+  }
+}
+
+.nivara-splash-mark {
+  animation: nivara-splash-breathe 1.8s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------------------
+   Leaflet popup polish — override the library's boxy default chrome to match
+   NIVARA's card language (rounded-2xl, soft shadow) without touching marker
+   behaviour, privacy logic, or the tile layer itself.
+   --------------------------------------------------------------------------- */
+.leaflet-popup-content-wrapper {
+  border-radius: 1rem;
+  box-shadow:
+    0 10px 15px -3px rgb(15 23 42 / 0.08),
+    0 4px 6px -4px rgb(15 23 42 / 0.08);
+}
+
+.leaflet-popup-content {
+  margin: 0.85rem 1rem;
+  line-height: 1.45;
+}
+
+.leaflet-popup-tip {
+  box-shadow: 0 4px 6px -4px rgb(15 23 42 / 0.08);
+}
+
+.leaflet-control-zoom a {
+  border-radius: 0.5rem !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Frontend-transformation motion primitives (2026 polish pass).
+   Every keyframe below is a plain CSS animation, so the blanket
+   prefers-reduced-motion rule above silences it automatically — nothing here
+   needs its own reduced-motion check. JS-driven motion (the animated counter,
+   the radial score sweep, the reveal-on-scroll mount state) lives in its own
+   client components and checks `matchMedia("(prefers-reduced-motion: reduce)")`
+   directly, because a JS `requestAnimationFrame` loop is not a CSS animation
+   and this blanket rule cannot reach it.
+   --------------------------------------------------------------------------- */
+
+/* A slow outward-fading ring — the "live civic signal" hero panel and the
+   simulated-data badge's dot both use it, always at a gentle multi-second
+   pace so it reads as "monitoring", never as an alert. */
+@keyframes nivara-pulse-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.nivara-pulse-ring {
+  animation: nivara-pulse-ring 2.6s ease-out infinite;
+}
+
+/* A single soft highlight sweeping across the primary hero CTA on hover —
+   pure CSS, triggered by Tailwind's `group-hover`, no JS. */
+@keyframes nivara-sweep {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+
+/* A faint diagonal scan line while the AI analysis step is actively running —
+   suggests "reading", never implies certainty about the result. */
+@keyframes nivara-scan {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.nivara-scan-line {
+  animation: nivara-scan 2.2s ease-in-out infinite;
+}
+
+/* A short highlight travelling left-to-right, looping — the splash's "signal
+   line" beneath the wordmark. */
+@keyframes nivara-signal-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.nivara-signal-sweep {
+  animation: nivara-signal-sweep 1.6s ease-in-out infinite;
+}
+
+/* The footer's civic-grid backdrop drifts a single tile width over a full
+   minute — background-position only, so it costs nothing to paint and reads
+   as "alive" without ever drawing attention away from the links above it. */
+@keyframes nivara-grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 48px 48px;
+  }
+}
+
+.nivara-grid-drift {
+  animation: nivara-grid-drift 50s linear infinite;
+}
+
+/* Reserved for a single incident state: an open, critical-risk item's status
+   dot breathes slowly so it stands out in a long queue without flashing. */
+@keyframes nivara-critical-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.nivara-critical-dot {
+  animation: nivara-critical-pulse 2.4s ease-in-out infinite;
+}
